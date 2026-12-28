@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#103f33">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Relais GPS · Approach S6</title>
+  <link rel="icon" href="drapeau.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="protocole.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<main>
+  <header><span><img src="drapeau.svg" width="32" height="32" alt=""> Relais GPS</span><small>APPROACH S6</small></header>
+  <section class="hero">
+    <span class="badge" id="badge">En attente</span>
+    <h1 id="titre">Prêt à jouer ?</h1>
+    <p id="aide" role="status">Lance « Commencer partie » sur ta S6, puis sélectionne la montre ici.</p>
+    <svg viewBox="0 0 360 126" aria-hidden="true">
+      <path fill="#185343" d="M0 47Q55 17 141 58T360 31V126H0Z"/>
+      <path fill="#247058" d="M0 73Q83 38 183 73T360 44V126H0Z"/>
+      <path fill="#409363" d="M0 94Q78 77 163 89C244 103 263 45 360 67V126H0Z"/>
+      <path fill="#80b964" d="M-25 126C43 68 152 119 219 85S349 72 319 85C260 111 223 87 197 126Z"/>
+      <path fill="#c6e584" d="M236 82C249 70 274 64 302 68S337 80 311 87S222 94 236 82Z"/>
+      <ellipse cx="288" cy="79" rx="8" ry="2.2" fill="#366942"/>
+      <path stroke="white" stroke-width="2" d="M288 79V16"/>
+      <path fill="#ff9567" d="M289 16L322 26L289 36Z"/>
+      <path d="M60 109Q157 -31 276 79" fill="none" stroke="#fffde7" stroke-width="1.6" stroke-dasharray="4 5"/>
+      <circle cx="60" cy="109" r="6" fill="white"/>
+      <circle cx="276" cy="79" r="3" fill="white"/>
+    </svg>
+  </section>
+  <section class="panel">
+    <div class="row"><span>Montre</span><strong id="montre">Non connectée</strong></div>
+    <div class="row"><span>GPS de l’iPhone</span><strong id="gps">Inactif</strong></div>
+    <div class="stats">
+      <div><small>Précision</small><b id="precision">—</b></div>
+      <div><small>Envois confirmés</small><b id="envois">0</b></div>
+      <div><small>Dernier envoi</small><b id="dernier">—</b></div>
+    </div>
+    <button id="action" type="button">Connecter ma S6</button>
+    <p id="veille">Garde Bluefy au premier plan et l’écran allumé pendant la partie.</p>
+  </section>
+  <details>
+    <summary>Comment jouer avec le relais ?</summary>
+    <ol>
+      <li>Utilise Bluefy sur ton iPhone avec le Bluetooth et la localisation précise activés. La montre doit avoir le firmware expérimental 3.62 avec relais.</li>
+      <li>Vérifie la connexion dans Garmin Connect, ouvre la recherche de parcours sur la montre, puis reviens ici.</li>
+      <li>Appuie sur « Connecter ma S6 », choisis uniquement ta montre et autorise la localisation. Si nécessaire, essaie la recherche élargie.</li>
+      <li>Une confirmation signifie que le Bluetooth a accepté le message. Vérifie le parcours et les distances sur la montre.</li>
+      <li>En fin de partie, arrête le partage. Le verrouillage ou un changement d’application peut interrompre les envois.</li>
+    </ol>
+    <label><input type="checkbox" id="large"> Afficher tous les appareils Bluetooth à proximité</label>
+  </details>
+  <details>
+    <summary>Confidentialité et diagnostic</summary>
+    <p>Les positions transitent uniquement par Bluetooth vers la montre sélectionnée. Cette page ne les sauvegarde pas. L’hébergeur reçoit les requêtes de chargement du site.</p>
+    <p id="cache">Cache hors ligne en cours de vérification.</p>
+    <p id="diagnostic">Aucun échange Bluetooth.</p>
+    <p>Si la S6 refuse les écritures, vérifie le mode golf et la liaison Garmin Connect. Si les envois sont confirmés mais que la recherche satellite continue, le relais de la montre reste à diagnostiquer.</p>
+  </details>
+  <footer>Projet indépendant · Relais v1 · S6 3.62</footer>
+</main>
+</body>
+</html>
