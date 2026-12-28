@@ -10,11 +10,11 @@ function trace(info) {
   el('journal').scrollTop=el('journal').scrollHeight;
 }
 el('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob(['S6 web 3 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob(['S6 web 4 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
   el('export').href=url;
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
-trace('Web 3 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+trace('Web 4 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
 // Certains navigateurs ne rendent pas les périphériques autorisés via getDevices.
 // Conserver la référence GATT dans cet onglet seulement, sans identifiant sur disque.
 const autorises=new Map();
@@ -115,7 +115,7 @@ async function envoyer(s) {
     texte('diagnostic','Écriture refusée · '+e.name);
     trace('Écriture refusée · '+e.name);
     if (!s.device.gatt.connected || ++s.refus>=6) {
-      arreter(s,'Échec Bluetooth. Vérifie Garmin Connect et la recherche de parcours avant de réessayer.');
+      arreter(s,'Échec Bluetooth. Vérifie le jumelage de la S6 et la recherche de parcours avant de réessayer.');
     } else etat('Connectée','Relais en attente','La montre refuse la mesure. Vérifie le mode golf. Nouvel essai automatique.','attention');
   } finally {clearTimeout(s.limite);s.occupe=false;}
 }
