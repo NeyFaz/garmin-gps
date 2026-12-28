@@ -42,27 +42,32 @@
       <div><small>Dernier envoi</small><b id="dernier">—</b></div>
     </div>
     <button id="action" type="button">Connecter ma S6</button>
+    <label><input type="checkbox" id="large" checked> Recherche sans filtre</label>
+    <div id="connus"></div>
+    <p id="astuce">Montre invisible ? Ferme Garmin Connect, désactive puis réactive le Bluetooth sur la montre et relance la recherche ici. Garde le couplage existant.</p>
     <p id="veille">Garde Bluefy au premier plan et l’écran allumé pendant la partie.</p>
   </section>
   <details>
     <summary>Comment jouer avec le relais ?</summary>
     <ol>
-      <li>Utilise Bluefy sur ton iPhone avec le Bluetooth et la localisation précise activés. La montre doit avoir le firmware expérimental 3.62 avec relais.</li>
-      <li>Vérifie la connexion dans Garmin Connect, ouvre la recherche de parcours sur la montre, puis reviens ici.</li>
-      <li>Appuie sur « Connecter ma S6 », choisis uniquement ta montre et autorise la localisation. Si nécessaire, essaie la recherche élargie.</li>
+      <li>Autorise le Bluetooth pour Bluefy dans les réglages de l’iPhone. Utilise une S6 équipée du relais expérimental.</li>
+      <li>Essaie d’abord la détection avant de lancer une partie. Choisis uniquement ta montre. Le relais ne demande le GPS qu’après vérification du service.</li>
+      <li>Lance « Commencer partie » puis autorise la localisation précise. Si nécessaire, relance Garmin Connect une fois la montre détectée.</li>
       <li>Une confirmation signifie que le Bluetooth a accepté le message. Vérifie le parcours et les distances sur la montre.</li>
       <li>En fin de partie, arrête le partage. Le verrouillage ou un changement d’application peut interrompre les envois.</li>
     </ol>
-    <label><input type="checkbox" id="large"> Afficher tous les appareils Bluetooth à proximité</label>
   </details>
   <details>
     <summary>Confidentialité et diagnostic</summary>
     <p>Les positions transitent uniquement par Bluetooth vers la montre sélectionnée. Cette page ne les sauvegarde pas. L’hébergeur reçoit les requêtes de chargement du site.</p>
     <p id="cache">Cache hors ligne en cours de vérification.</p>
     <p id="diagnostic">Aucun échange Bluetooth.</p>
+    <pre id="journal"></pre>
+    <a id="export" download="diagnostic-s6.txt">Enregistrer le journal .txt</a>
+    <p>Sans position, nom ni identifiant de montre. Si le téléchargement ne fonctionne pas, copie le texte ci-dessus.</p>
     <p>Si la S6 refuse les écritures, vérifie le mode golf et la liaison Garmin Connect. Si les envois sont confirmés mais que la recherche satellite continue, le relais de la montre reste à diagnostiquer.</p>
   </details>
-  <footer>Projet indépendant · Relais v1 · S6 3.62</footer>
+  <footer>Projet indépendant · Diagnostic web 2 · S6 3.62 / 3.63</footer>
 </main>
 </body>
 </html>
