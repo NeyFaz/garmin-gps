@@ -1,6 +1,6 @@
 'use strict';
 const prefix='relais-s6-'+self.registration.scope+'-';
-const cacheNom=prefix+'4';
+const cacheNom=prefix+'5';
 const fichiers=['./','./index.html','./style.css','./drapeau.svg','./protocole.js','./app.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheNom).then(c=>c.addAll(fichiers))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

@@ -10,11 +10,11 @@ function trace(info) {
   el('journal').scrollTop=el('journal').scrollHeight;
 }
 el('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob(['S6 web 4 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob(['S6 web 5 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
   el('export').href=url;
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
-trace('Web 4 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+trace('Web 5 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
 // Certains navigateurs ne rendent pas les périphériques autorisés via getDevices.
 // Conserver la référence GATT dans cet onglet seulement, sans identifiant sur disque.
 const autorises=new Map();
@@ -132,7 +132,8 @@ async function demarrer(connu) {
   try {
     const options={optionalServices:[S6.service,S6.fit]};
     const mode=el('recherche').value;
-    if(mode==='services') options.filters=[{services:[S6.fit]},{services:[S6.service]}];
+    if(mode==='services') options.filters=[S6.annonce,S6.service,S6.fit].map(uuid=>({services:[uuid]}));
+    else if(mode==='relais') options.filters=[{namePrefix:'S6-R'},{services:[S6.service]}];
     else if(mode==='nom') options.filters=['Approach','Garmin','GARMIN','S6'].map(namePrefix=>({namePrefix}));
     else options.acceptAllDevices=true;
     trace(connu?'Reconnexion autorisée':'Recherche · '+mode);
