@@ -10,11 +10,15 @@ function trace(info) {
   el('journal').scrollTop=el('journal').scrollHeight;
 }
 el('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob(['S6 web 5 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob(['S6 web 6 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
   el('export').href=url;
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
-trace('Web 5 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+trace('Web 6 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+el('recherche').addEventListener('change',()=>{
+  el('ios').hidden=el('recherche').value!=='ios';
+  el('astuce').hidden=!el('ios').hidden;
+});
 // Certains navigateurs ne rendent pas les périphériques autorisés via getDevices.
 // Conserver la référence GATT dans cet onglet seulement, sans identifiant sur disque.
 const autorises=new Map();
@@ -133,6 +137,13 @@ async function demarrer(connu) {
     const options={optionalServices:[S6.service,S6.fit]};
     const mode=el('recherche').value;
     if(mode==='services') options.filters=[S6.annonce,S6.service,S6.fit].map(uuid=>({services:[uuid]}));
+    else if(mode==='ios') {
+      // Les navigateurs qui interrogent CoreBluetooth peuvent retrouver la
+      // montre via le service de batterie déjà connu avant la mise à jour.
+      options.optionalServices.push('0000180f-0000-1000-8000-00805f9b34fb');
+      options.filters=[{namePrefix:'Approach S6'},{namePrefix:'S6-R'},
+        {services:[S6.service]},{services:[S6.fit]}];
+    }
     else if(mode==='relais') options.filters=[{namePrefix:'S6-R'},{services:[S6.service]}];
     else if(mode==='nom') options.filters=['Approach','Garmin','GARMIN','S6'].map(namePrefix=>({namePrefix}));
     else options.acceptAllDevices=true;
@@ -202,7 +213,9 @@ async function demarrer(connu) {
   } catch(e) {
     if (session!==s) return;
     trace(phase+' · '+e.name);
-    if (phase==='sélection' && e.name==='NotFoundError') return arreter(s,'Aucun appareil choisi. Essaie la recherche par nom pendant la réactivation du Bluetooth de la montre.');
+    if (phase==='sélection' && e.name==='NotFoundError') return arreter(s,el('recherche').value==='ios'
+      ? 'Aucune sélection. Le navigateur peut ne pas inclure les appareils déjà connectés à iOS.'
+      : 'Aucun appareil choisi. Essaie la recherche par nom pendant la réactivation du Bluetooth de la montre.');
     arreter(s,'Échec à l’étape « '+phase+' » ('+e.name+'). Vérifie le Bluetooth et la présence du relais sur la S6.');
   }
 }
