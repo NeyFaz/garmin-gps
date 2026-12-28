@@ -10,24 +10,30 @@ function trace(info) {
   el('journal').scrollTop=el('journal').scrollHeight;
 }
 el('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob(['S6 web 2 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob(['S6 web 3 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
   el('export').href=url;
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
-trace('Web 2 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+trace('Web 3 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+// Certains navigateurs ne rendent pas les périphériques autorisés via getDevices.
+// Conserver la référence GATT dans cet onglet seulement, sans identifiant sur disque.
+const autorises=new Map();
+function proposer(device,verifie=false){
+  const cle=device.id||device;
+  const ancien=autorises.get(cle);
+  if(ancien && !verifie)return;
+  const b=ancien||document.createElement('button');
+  b.textContent='Reconnecter · '+(device.name||'Appareil autorisé')+(verifie?' (relais vérifié)':'');
+  b.onclick=()=>{if(!session)demarrer(device);};
+  autorises.set(cle,b);
+  el('connus').prepend(b);
+}
 async function connus(){
-  const bloc=el('connus');
-  bloc.replaceChildren();
   if (!navigator.bluetooth?.getDevices) {trace('Liste des autorisations indisponible');return;}
   try {
     const appareils=await navigator.bluetooth.getDevices();
     trace('Appareils déjà autorisés pour cette page : '+appareils.length);
-    for (const device of appareils) {
-      const b=document.createElement('button');
-      b.textContent='Reconnecter · '+(device.name||'Appareil autorisé');
-      b.onclick=()=>{if(!session)demarrer(device);};
-      bloc.appendChild(b);
-    }
+    for (const device of appareils) proposer(device);
   } catch(e) {trace('Appareils autorisés · '+e.name);}
 }
 connus();
@@ -51,7 +57,7 @@ function arreter(s,raison) {
     s.device.removeEventListener('gattserverdisconnected',s.perte);
     if (s.device.gatt && s.device.gatt.connected) s.device.gatt.disconnect();
   }
-  el('large').disabled=false;
+  el('recherche').disabled=false;
   el('action').className='';
   texte('action','Connecter ma S6');
   texte('montre','Non connectée');
@@ -117,7 +123,7 @@ async function demarrer(connu) {
   if (session) return arreter(session);
   el('connus').hidden=true;
   const s=session={nombre:0,utc:0,essai:0,refus:0};
-  el('large').disabled=true;
+  el('recherche').disabled=true;
   el('action').className='stop';
   texte('action','Annuler');
   texte('envois','0');texte('dernier','—');
@@ -125,14 +131,15 @@ async function demarrer(connu) {
   let phase='sélection';
   try {
     const options={optionalServices:[S6.service,S6.fit]};
-    if (el('large').checked) options.acceptAllDevices=true;
-    else options.filters=[{services:[S6.service]},{services:[S6.fit]},
-      {namePrefix:'Approach'},{namePrefix:'Garmin'},{namePrefix:'GARMIN'}];
-    trace(connu?'Reconnexion autorisée':options.acceptAllDevices?'Sélecteur sans filtre':'Sélecteur filtré');
+    const mode=el('recherche').value;
+    if(mode==='services') options.filters=[{services:[S6.fit]},{services:[S6.service]}];
+    else if(mode==='nom') options.filters=['Approach','Garmin','GARMIN','S6'].map(namePrefix=>({namePrefix}));
+    else options.acceptAllDevices=true;
+    trace(connu?'Reconnexion autorisée':'Recherche · '+mode);
     const device=connu||await navigator.bluetooth.requestDevice(options);
     if (session!==s) return;
     trace('Sélection confirmée');
-    if(!connu)connus();
+    proposer(device);
     s.device=device;
     s.perte=()=>arreter(s,'Connexion perdue. Rapproche la montre et relance le partage.');
     device.addEventListener('gattserverdisconnected',s.perte);
@@ -153,6 +160,7 @@ async function demarrer(connu) {
     if (canal.properties?.write===false) throw new Error('Canal non inscriptible');
     const methode=canal.writeValueWithResponse || canal.writeValue;
     if (!methode) throw new Error('Écriture indisponible');
+    proposer(device,true);
     s.ecrire=paquet=>methode.call(canal,paquet);
     clearTimeout(s.limite);
     texte('diagnostic','Service GPS et canal de position trouvés.');
@@ -193,11 +201,12 @@ async function demarrer(connu) {
   } catch(e) {
     if (session!==s) return;
     trace(phase+' · '+e.name);
-    if (phase==='sélection' && e.name==='NotFoundError') return arreter(s,'Aucun appareil choisi. Essaie sans filtre, puis avec la recherche filtrée si la montre reste invisible.');
-    arreter(s,'Échec à l’étape « '+phase+' » ('+e.name+'). Vérifie le Bluetooth et la présence du relais 3.62.');
+    if (phase==='sélection' && e.name==='NotFoundError') return arreter(s,'Aucun appareil choisi. Essaie la recherche par nom pendant la réactivation du Bluetooth de la montre.');
+    arreter(s,'Échec à l’étape « '+phase+' » ('+e.name+'). Vérifie le Bluetooth et la présence du relais sur la S6.');
   }
 }
 document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && !session) connus();
   if (!session?.ecrire) return;
   session.fix=null;
   if (document.hidden) etat('Pause','Page masquée','Reviens dans Bluefy pour reprendre le partage.','attention');

@@ -18,7 +18,7 @@
   <section class="hero">
     <span class="badge" id="badge">En attente</span>
     <h1 id="titre">Prêt à jouer ?</h1>
-    <p id="aide" role="status">Lance « Commencer partie » sur ta S6, puis sélectionne la montre ici.</p>
+    <p id="aide" role="status">Sélectionne ta montre avant de lancer une partie.</p>
     <svg viewBox="0 0 360 126" aria-hidden="true">
       <path fill="#185343" d="M0 47Q55 17 141 58T360 31V126H0Z"/>
       <path fill="#247058" d="M0 73Q83 38 183 73T360 44V126H0Z"/>
@@ -41,10 +41,15 @@
       <div><small>Envois confirmés</small><b id="envois">0</b></div>
       <div><small>Dernier envoi</small><b id="dernier">—</b></div>
     </div>
-    <button id="action" type="button">Connecter ma S6</button>
-    <label><input type="checkbox" id="large" checked> Recherche sans filtre</label>
     <div id="connus"></div>
-    <p id="astuce">Montre invisible ? Ferme Garmin Connect, désactive puis réactive le Bluetooth sur la montre et relance la recherche ici. Garde le couplage existant.</p>
+    <label for="recherche">Recherche Bluetooth</label>
+    <select id="recherche">
+      <option value="services">Services Garmin ou GPS</option>
+      <option value="nom">Nom de la montre</option>
+      <option value="tous">Tous les appareils</option>
+    </select>
+    <button id="action" type="button">Connecter ma S6</button>
+    <p id="astuce">Déjà jumelée mais invisible ? Ferme Garmin Connect et coupe le Bluetooth de la montre. Lance la recherche ici, puis réactive le Bluetooth de la montre pendant que la liste est ouverte. Ne supprime pas le jumelage.</p>
     <p id="veille">Garde Bluefy au premier plan et l’écran allumé pendant la partie.</p>
   </section>
   <details>
@@ -67,7 +72,7 @@
     <p>Sans position, nom ni identifiant de montre. Si le téléchargement ne fonctionne pas, copie le texte ci-dessus.</p>
     <p>Si la S6 refuse les écritures, vérifie le mode golf et la liaison Garmin Connect. Si les envois sont confirmés mais que la recherche satellite continue, le relais de la montre reste à diagnostiquer.</p>
   </details>
-  <footer>Projet indépendant · Diagnostic web 2 · S6 3.62 / 3.63</footer>
+  <footer>Projet indépendant · Diagnostic web 3 · S6 3.62 / 3.63</footer>
 </main>
 </body>
 </html>
