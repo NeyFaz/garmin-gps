@@ -10,11 +10,11 @@ function trace(info) {
   el('journal').scrollTop=el('journal').scrollHeight;
 }
 el('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob(['S6 web 9 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob(['S6 web 10 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
   el('export').href=url;
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
-trace('Web 9 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+trace('Web 10 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
 function typeErreur(e) {
   // Bluefy peut rejeter avec une chaîne. Ne pas enregistrer son contenu.
   const nom=e?.name;
@@ -79,6 +79,9 @@ function arreter(s,raison) {
   texte('montre','Non connectée');
   texte('gps','Inactif');
   texte('precision','—');
+  texte('debit','—');
+  texte('qualite','La précision affichée est celle de l’iPhone.');
+  texte('delai','');
   texte('veille','Garde Bluefy au premier plan et l’écran allumé pendant la partie.');
   if (raison) {
     etat('Interrompu','Partage arrêté',raison,'attention');
@@ -97,6 +100,28 @@ async function ecran(s) {
       if (session===s) texte('veille','Garde Bluefy au premier plan et l’écran allumé.');
     });
   } catch { /* Le verrouillage automatique dépend du navigateur. */ }
+}
+function debit(s) {
+  const now=Date.now();
+  s.envois=s.envois.filter(t=>now-t<10000);
+  texte('debit',now-s.debut<10000?'Mesure…':(s.envois.length/10).toFixed(1).replace('.',',')+' Hz');
+}
+function perte(s) {
+  if(session!==s)return;
+  const relancer=s.nombre && !s.pause && !document.hidden && !s.auto;
+  arreter(s,'Liaison perdue. Utilise Reconnecter pour reprendre le partage.');
+  if(!relancer)return;
+  const attente=session={};
+  el('connus').hidden=true;
+  texte('action','Annuler la reconnexion');
+  etat('Coupure','Reconnexion dans 2 s','Une tentative avec la même montre.');
+  trace('Coupure · reprise automatique programmée');
+  attente.limite=setTimeout(()=>{
+    if(session!==attente)return;
+    if(document.hidden)return arreter(attente);
+    session=null;
+    demarrer(s.device,true);
+  },2000);
 }
 async function envoyer(s) {
   if (session!==s || s.pause || s.occupe || !s.fix || document.hidden) return;
@@ -120,6 +145,10 @@ async function envoyer(s) {
     if (session!==s) return;
     s.utc=seconde;
     s.confirme=Date.now();
+    s.envois.push(s.confirme);
+    debit(s);
+    s.auto=false;
+    if((s.nombre+1)%30===0)trace('Précision estimée ± '+Math.ceil(fix.coords.accuracy)+' m · '+s.envois.length+' confirmations sur 10 s');
     texte('delai','Dernier envoi confirmé il y a 0 s.');
     s.refus=0;
     texte('gps','Actif');
@@ -135,7 +164,7 @@ async function envoyer(s) {
     texte('diagnostic',message);
     trace(message);
     if (s.device.gatt.connected===false) {
-      arreter(s,'Liaison Bluetooth perdue pendant l’envoi. Utilise Reconnecter.');
+      perte(s);
     } else if (s.refus>=6) {
       s.pause=true;
       s.demande=null;
@@ -143,6 +172,9 @@ async function envoyer(s) {
       if (s.watch!=null) navigator.geolocation.clearWatch(s.watch);
       s.watch=null;
       texte('gps','En pause');
+      texte('debit','—');
+      texte('delai','Envois suspendus.');
+      texte('qualite','GPS suspendu.');
       texte('precision','—');
       el('reprendre').hidden=false;
       trace('Pause des envois · aucune déconnexion demandée');
@@ -150,10 +182,10 @@ async function envoyer(s) {
     } else etat('Connectée','Envoi non confirmé',message+'. Nouvel essai automatique.','attention');
   } finally {clearTimeout(s.limite);s.occupe=false;}
 }
-async function demarrer(connu) {
+async function demarrer(connu,auto=false) {
   if (session) return arreter(session);
   el('connus').hidden=true;
-  const s=session={nombre:0,utc:0,essai:0,refus:0};
+  const s=session={nombre:0,utc:0,essai:0,refus:0,auto,envois:[],filtre:S6.filtre()};
   el('recherche').disabled=true;
   el('action').className='stop';
   texte('action','Annuler');
@@ -184,7 +216,7 @@ async function demarrer(connu) {
           new Promise(resolve=>setTimeout(()=>resolve([]),1500))]);
         if(session!==s)return;
         const actuel=liste.find(d=>d.id===connu.id);
-        if(actuel && actuel.gatt && !connu.gatt?.connected){
+        if(actuel && actuel.gatt && (!connu.gatt?.connected || auto)){
           connu=actuel;
           trace('Référence Bluetooth actualisée');
         }
@@ -195,13 +227,13 @@ async function demarrer(connu) {
     trace('Sélection confirmée');
     proposer(device);
     s.device=device;
-    s.perte=()=>arreter(s,'Connexion perdue. Rapproche la montre et relance le partage.');
+    s.perte=()=>perte(s);
     device.addEventListener('gattserverdisconnected',s.perte);
     phase='connexion';
     s.limite=setTimeout(()=>arreter(s,'Pas de réponse après 20 s à l’étape « '+phase+' ». Utilise Connecter ma S6 pour la sélectionner à nouveau.'),20000);
     texte('montre',device.name||'Appareil sélectionné');
     etat('Connexion','1/3 · Bluetooth','Ouverture de la liaison avec la S6…');
-    const actif=device.gatt.connected===true;
+    const actif=!auto && device.gatt.connected===true;
     trace(actif?'Réutilisation de la liaison GATT':'Ouverture de la liaison GATT');
     const serveur=actif?device.gatt:await device.gatt.connect();
     if (session!==s) {if (session?.device!==device) serveur.disconnect();return;}
@@ -227,12 +259,29 @@ async function demarrer(connu) {
     texte('gps','Recherche…');
     etat('Connectée','Recherche GPS','Autorise la localisation précise et attends une mesure en extérieur.');
     phase='localisation';
+    s.debut=Date.now();
     ecran(s);
     const optionsGPS={enableHighAccuracy:true,maximumAge:0,timeout:15000};
     function mesure(fix) {
       if (session!==s || s.pause || document.hidden || (s.fix && s.fix.timestamp>fix.timestamp)) return;
       const statut=S6.trame(fix,Date.now())?'GPS valide':fix.coords.altitude==null?'Altitude absente':'GPS hors limites';
       if(s.statut!==statut){trace(statut);s.statut=statut;}
+      if(statut==='GPS valide' && Date.now()-fix.timestamp<=3500){
+        const resultat=s.filtre(fix);
+        if(resultat.ignore)return;
+        if(resultat.saut){
+          s.fix=null;
+          trace('Saut de position écarté');
+          texte('gps','En attente');
+          texte('qualite','Déplacement inhabituel. Vérification à la prochaine mesure.');
+          texte('precision','—');
+          etat('Connectée','Position à confirmer','Envoi suspendu pour cette mesure.','attention');
+          return;
+        }
+        fix=resultat.fix;
+        texte('qualite',(resultat.lisse?'Position lissée':'Position directe')+
+          (fix.coords.accuracy>8?' · Précision limitée, vérifie la distance.':' · Précision estimée par l’iPhone.'));
+      } else texte('qualite','Mesure non transmise.');
       s.fix=fix;
       texte('precision',Number.isFinite(fix.coords.accuracy)?'± '+Math.ceil(fix.coords.accuracy)+' m':'—');
       envoyer(s);
@@ -251,8 +300,13 @@ async function demarrer(connu) {
     // Garder watchPosition actif. Ne jamais fabriquer une mesure entre deux fixes iOS.
     s.cadence=setInterval(()=>{
       if (document.hidden || session!==s || s.pause) return;
+      debit(s);
       const age=s.confirme==null?null:Math.max(0,Math.floor((Date.now()-s.confirme)/1000));
       if(age!=null) texte('delai','Dernier envoi confirmé il y a '+age+' s.');
+      if(s.fix && Date.now()-s.fix.timestamp>3500){
+        texte('precision','—');
+        texte('qualite','Dernière mesure trop ancienne. Attente du GPS.');
+      }
       if (!navigator.geolocation.getCurrentPosition || s.demande ||
           (s.fix && Math.floor(s.fix.timestamp/1000)===Math.floor(Date.now()/1000))) return;
       const jeton=s.demande={};
@@ -284,6 +338,7 @@ async function demarrer(connu) {
     if (phase==='sélection' && erreur==='NotFoundError') return arreter(s,el('recherche').value==='ios'
       ? 'Aucune sélection. Le navigateur peut ne pas inclure les appareils déjà connectés à iOS.'
       : 'Aucun appareil choisi. Essaie la recherche par nom pendant la réactivation du Bluetooth de la montre.');
+    if(connu) el('recherche').value='relais';
     arreter(s,'Échec à l’étape « '+phase+' » ('+erreur+'). '+(connu?
       'Garde le jumelage. Choisis Relais S6-R puis Connecter ma S6 pour renouveler la sélection.':
       'Vérifie le Bluetooth et la présence du relais sur la S6.'));
@@ -294,6 +349,9 @@ el('reprendre').addEventListener('click',()=>{
   if (!s?.pause) return;
   if (s.device.gatt.connected===false) return arreter(s,'Liaison Bluetooth perdue. Utilise Reconnecter.');
   s.pause=false;
+  s.filtre=S6.filtre();
+  s.debut=Date.now();
+  s.envois=[];
   s.refus=0;
   s.statut=null;
   s.fix=null;
@@ -307,6 +365,7 @@ document.addEventListener('visibilitychange',()=>{
   if (!document.hidden && !session) connus();
   if (!session?.ecrire || session.pause) return;
   session.fix=null;
+  session.filtre=S6.filtre();
   session.demande=null;
   if (document.hidden) etat('Pause','Page masquée','Reviens dans Bluefy pour reprendre le partage.','attention');
   else {ecran(session);etat('Connectée','Recherche GPS','En attente d’une nouvelle position.');}
