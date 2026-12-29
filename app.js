@@ -10,11 +10,11 @@ function trace(info) {
   el('journal').scrollTop=el('journal').scrollHeight;
 }
 el('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob(['S6 web 10 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob(['S6 web 11 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
   el('export').href=url;
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
-trace('Web 10 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+trace('Web 11 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
 function typeErreur(e) {
   // Bluefy peut rejeter avec une chaîne. Ne pas enregistrer son contenu.
   const nom=e?.name;
@@ -124,7 +124,7 @@ function perte(s) {
   },2000);
 }
 async function envoyer(s) {
-  if (session!==s || s.pause || s.occupe || !s.fix || document.hidden) return;
+  if (session!==s || s.pause || s.occupe || !s.fix) return;
   const maintenant=Date.now(), fix=s.fix;
   const paquet=S6.trame(fix,maintenant);
   if (!paquet || maintenant-fix.timestamp>3500) {
@@ -263,7 +263,7 @@ async function demarrer(connu,auto=false) {
     ecran(s);
     const optionsGPS={enableHighAccuracy:true,maximumAge:0,timeout:15000};
     function mesure(fix) {
-      if (session!==s || s.pause || document.hidden || (s.fix && s.fix.timestamp>fix.timestamp)) return;
+      if (session!==s || s.pause || (s.fix && s.fix.timestamp>fix.timestamp)) return;
       const statut=S6.trame(fix,Date.now())?'GPS valide':fix.coords.altitude==null?'Altitude absente':'GPS hors limites';
       if(s.statut!==statut){trace(statut);s.statut=statut;}
       if(statut==='GPS valide' && Date.now()-fix.timestamp<=3500){
@@ -299,7 +299,7 @@ async function demarrer(connu,auto=false) {
     };
     // Garder watchPosition actif. Ne jamais fabriquer une mesure entre deux fixes iOS.
     s.cadence=setInterval(()=>{
-      if (document.hidden || session!==s || s.pause) return;
+      if (session!==s || s.pause) return;
       debit(s);
       const age=s.confirme==null?null:Math.max(0,Math.floor((Date.now()-s.confirme)/1000));
       if(age!=null) texte('delai','Dernier envoi confirmé il y a '+age+' s.');
@@ -320,7 +320,7 @@ async function demarrer(connu,auto=false) {
       } catch {fin();}
     },1000);
     s.timer=setInterval(()=>{
-      if (document.hidden || session!==s || s.pause) return;
+      if (session!==s || s.pause) return;
       envoyer(s);
       if ((!s.fix || Date.now()-s.fix.timestamp>15000) && Date.now()-s.dernierEssaiGPS>=16000) {
         s.dernierEssaiGPS=Date.now();
@@ -367,7 +367,7 @@ document.addEventListener('visibilitychange',()=>{
   session.fix=null;
   session.filtre=S6.filtre();
   session.demande=null;
-  if (document.hidden) etat('Pause','Page masquée','Reviens dans Bluefy pour reprendre le partage.','attention');
+  if (document.hidden) trace('Page masquée · relais sous réserve des mesures iOS');
   else {ecran(session);etat('Connectée','Recherche GPS','En attente d’une nouvelle position.');}
 });
 window.addEventListener('pagehide',()=>arreter(session));
