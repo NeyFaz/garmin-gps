@@ -10,11 +10,11 @@ function trace(info) {
   el('journal').scrollTop=el('journal').scrollHeight;
 }
 el('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob(['S6 web 7 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob(['S6 web 8 · UTC\n'+log.join('\n')],{type:'text/plain;charset=utf-8'}));
   el('export').href=url;
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
-trace('Web 7 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
+trace('Web 8 · Bluetooth '+(navigator.bluetooth?.requestDevice?'disponible':'indisponible'));
 function typeErreur(e) {
   // Bluefy peut rejeter avec une chaîne. Ne pas enregistrer son contenu.
   const nom=e?.name;
@@ -31,23 +31,25 @@ const autorises=new Map();
 function proposer(device,verifie=false){
   const cle=device.id||device;
   const ancien=autorises.get(cle);
-  if(ancien && !verifie)return;
   const b=ancien||document.createElement('button');
-  b.textContent='Reconnecter · '+(device.name||'Appareil autorisé')+(verifie?' (service GPS détecté)':'');
+  b.type='button';
+  if(!ancien || verifie) b.textContent='Reconnecter · '+(device.name||'Appareil autorisé')+(verifie?' (service GPS détecté)':'');
   b.onclick=()=>{if(!session)demarrer(device);};
   autorises.set(cle,b);
-  el('connus').prepend(b);
+  if(!ancien) el('connus').prepend(b);
 }
 async function connus(){
   if (!navigator.bluetooth?.getDevices) {trace('Liste des autorisations indisponible');return;}
   try {
     const appareils=await navigator.bluetooth.getDevices();
     trace('Appareils déjà autorisés pour cette page : '+appareils.length);
-    for (const device of appareils) proposer(device);
+    if (!session) for (const device of appareils) proposer(device);
   } catch(e) {trace('Appareils autorisés · '+typeErreur(e));}
 }
 connus();
 function etat(badge,titre,aide,classe='') {
+  el('suivi').hidden=false;
+  texte('suivi',titre+' · '+aide);
   texte('badge',badge);
   el('badge').className='badge '+classe;
   texte('titre',titre);
@@ -65,8 +67,10 @@ function arreter(s,raison) {
   if (s.verrou) s.verrou.release().catch(()=>{});
   s.fix=null;
   if (s.device) {
-    s.device.removeEventListener('gattserverdisconnected',s.perte);
-    if (s.device.gatt && s.device.gatt.connected) s.device.gatt.disconnect();
+    try { s.device.removeEventListener('gattserverdisconnected',s.perte); }
+    catch(e) { trace('Retrait écouteur · '+typeErreur(e)); }
+    try { if (s.device.gatt?.connected) s.device.gatt.disconnect(); }
+    catch(e) { trace('Fermeture Bluetooth · '+typeErreur(e)); }
   }
   el('recherche').disabled=false;
   el('action').className='';
@@ -150,7 +154,8 @@ async function demarrer(connu) {
   el('action').className='stop';
   texte('action','Annuler');
   texte('envois','0');texte('dernier','—');
-  etat('Connexion','Choisis ta S6','Sélectionne ta montre dans la liste Bluetooth.');
+  if(connu) etat('Connexion','Reconnexion demandée','Accès à la montre autorisée…');
+  else etat('Connexion','Choisis ta S6','Sélectionne ta montre dans la liste Bluetooth.');
   let phase='sélection';
   try {
     const options={optionalServices:[S6.service,S6.fit]};
@@ -175,17 +180,21 @@ async function demarrer(connu) {
     s.perte=()=>arreter(s,'Connexion perdue. Rapproche la montre et relance le partage.');
     device.addEventListener('gattserverdisconnected',s.perte);
     phase='connexion';
-    s.limite=setTimeout(()=>arreter(s,'Délai de connexion dépassé. Réessaie près de la montre.'),20000);
+    s.limite=setTimeout(()=>arreter(s,'Pas de réponse après 20 s à l’étape « '+phase+' ». Utilise Connecter ma S6 pour la sélectionner à nouveau.'),20000);
     texte('montre',device.name||'Appareil sélectionné');
-    etat('Connexion','Vérification','Recherche du service GPS de la S6…');
-    const serveur=await device.gatt.connect();
+    etat('Connexion','1/3 · Bluetooth','Ouverture de la liaison avec la S6…');
+    const actif=device.gatt.connected===true;
+    trace(actif?'Réutilisation de la liaison GATT':'Ouverture de la liaison GATT');
+    const serveur=actif?device.gatt:await device.gatt.connect();
     if (session!==s) {if (session?.device!==device) serveur.disconnect();return;}
     phase='service GPS';
     trace('Connexion GATT établie');
+    etat('Connexion','2/3 · Service GPS','Recherche du service sur la S6…');
     const service=await serveur.getPrimaryService(S6.service);
     if (session!==s) return;
     phase='caractéristique GPS';
     trace('Service GPS présent');
+    etat('Connexion','3/3 · Canal GPS','Vérification du canal de position…');
     const canal=await service.getCharacteristic(S6.position);
     if (session!==s) return;
     if (canal.properties?.write===false) throw new Error('Canal non inscriptible');
